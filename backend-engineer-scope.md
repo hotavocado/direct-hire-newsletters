@@ -1,7 +1,7 @@
 # Backend Engineer — Scope of Work
 
 **Project:** direct-hire.app — AI-powered cold-outreach tool for job seekers.
-**Engagement:** focused IC pass on two surfaces: (1) Gmail integration, (2) company/lead data + search.
+**Engagement:** first human backend engineer on the project. Three workstreams, in priority order: (1) audit the backend and surface issues we haven't named yet, (2) make Gmail integration watertight, (3) organize and optimize the company/lead datasources + search. The audit framing is real — we expect findings the doc doesn't anticipate, and we want the engineer to bring them.
 **For:** prospective hire screen / cofounder shortlist.
 
 ---
@@ -25,7 +25,23 @@ A user connects Gmail (or Outlook), tells us their target role, and the system f
 
 ## Scope of work
 
-### 1. Gmail watertight
+### 1. Audit pass
+
+Goal: independent read of the backend, surfacing what we've missed.
+
+We've been moving fast with a small team and a lot of AI-assisted review. Some things are over-built, some are under-built, and some are wrong in ways that haven't surfaced as bugs yet. We want a senior outside read.
+
+Suggested starting points:
+- **Data model.** 18 tables in `schema.ts`. Look for state machines split across columns, denormalizations that have drifted, indexes that don't match the read patterns.
+- **Error handling + observability.** Walk the cron paths and the user-facing actions. Where do failures get swallowed? Where do we lack the events we'd need to debug a prod incident? `convex/events.ts` is the current sink — coverage is uneven.
+- **Security surface.** Token encryption (`tokenCrypto.ts`), webhook signatures (Stripe, Gmail push), Convex auth boundaries on internal vs. public functions. We've had no incidents, which means either the surface is clean or we haven't noticed.
+- **Cost surface.** Apollo, CoreSignal, Anthropic, Stripe all charge per call. Where are we paying for things we don't use, or paying twice for the same thing?
+- **Test coverage.** We have some, we want more. The audit should propose what's worth testing — not "test everything," but "here are the five paths where a regression would be invisible until a user complained."
+- **Dead code, orphaned migrations, half-finished features.** Flag and propose removal.
+
+Deliverable: a written audit, scoped at whatever depth the engineer thinks earns its keep. Recommendations ranked by severity. We expect this to reshape priorities for workstreams 2 and 3 below — those are our current best guess at what matters, not a contract.
+
+### 2. Gmail watertight
 
 Goal: zero data drift between our DB and the user's actual Gmail state; correct handling of every reply class; bounce + send-failure observability.
 
@@ -50,7 +66,7 @@ Definition of done:
 - Bounce + soft-bounce + delivery-deferred all distinguishable in `events`.
 - OAuth re-auth flow handles refresh failure without losing the user's queued sends.
 
-### 2. Datasources + search organized and optimized
+### 3. Datasources + search organized and optimized
 
 Goal: one coherent company graph, one coherent people graph, one search path that returns the right rows fast, with cost-per-search legible and bounded.
 
@@ -84,7 +100,7 @@ Definition of done:
 - **Code review:** all PRs go through CodeRabbit + at least one human/agent reviewer. Three internal agents (Veronica = PM, Martha = strategy/architecture, Roberto = backend SWE) review every PR and tend to converge on root patterns. Expect substantive review, not rubber-stamps.
 - **Working style:** small PRs, fast iteration, ship to `dev` first. Decisions written down — see `~/.claude/memory/shared/decisions.md` and the file-level patterns in `learnings.jsonl`. The engineer should expect to read prior learnings on a given surface before changing it.
 - **Comms:** async first. We use a shared room (Discord-mirrored) for coordination. Mike (founder) is available for product calls; cofounder owns hiring + commercial.
-- **Time commitment:** TBD with cofounder. Scope as written is roughly two engineer-quarters at full focus, but is naturally splittable — Gmail and Search are independent workstreams.
+- **Time commitment:** TBD with cofounder. The audit can be a one-to-two-week opener; workstreams 2 and 3 are roughly an engineer-quarter each at full focus, naturally splittable, and likely to be reprioritized once the audit lands.
 
 ---
 
